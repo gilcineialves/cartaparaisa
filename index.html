@@ -224,6 +224,58 @@
             to { text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5), 0 0 20px rgba(255, 255, 255, 0.8); }
         }
         
+        .countdown {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            z-index: 1001;
+            border: 3px solid rgba(255, 182, 193, 0.6);
+        }
+        
+        .countdown-title {
+            font-family: 'Dancing Script', cursive;
+            font-size: 24px;
+            color: #d63384;
+            margin-bottom: 20px;
+            font-weight: 700;
+        }
+        
+        .countdown-timer {
+            font-size: 48px;
+            font-weight: bold;
+            color: #d63384;
+            margin: 20px 0;
+            text-shadow: 2px 2px 4px rgba(214, 51, 132, 0.3);
+            animation: pulse 1s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        
+        .countdown-message {
+            font-size: 16px;
+            color: #666;
+            margin-top: 15px;
+            font-style: italic;
+        }
+        
+        .envelope-container.disabled {
+            pointer-events: none;
+            opacity: 0.7;
+        }
+        
+        .countdown.hidden {
+            display: none;
+        }
+        
         .envelope.opened + .instruction {
             opacity: 0;
         }
@@ -296,7 +348,13 @@
     <div class="floating-hearts" id="floating-hearts"></div>
     <div class="rose-petals" id="rose-petals"></div>
     
-    <div class="envelope-container" onclick="openEnvelope()">
+    <div class="countdown" id="countdown">
+        <div class="countdown-title">Sua carta especial está chegando... 💕</div>
+        <div class="countdown-timer" id="countdown-timer">1:00</div>
+        <div class="countdown-message">Aguarde um pouquinho para abrir seu envelope do coração</div>
+    </div>
+    
+    <div class="envelope-container disabled" id="envelope-container" onclick="openEnvelope()">
         <div class="envelope" id="envelope">
             <div class="envelope-flap"></div>
             <div class="letter">
@@ -309,7 +367,7 @@
                 </div>
             </div>
         </div>
-        <div class="instruction">Clique no envelope para abrir 💕</div>
+        <div class="instruction" id="instruction">Aguarde a contagem regressiva... ⏰</div>
     </div>
     
     <div class="modal" id="modal">
@@ -352,7 +410,47 @@
     </div>
     
     <script>
+        let countdownActive = true;
+        let timeLeft = 60;
+        
+        function formatTime(seconds) {
+            const minutes = Math.floor(seconds / 60);
+            const remainingSeconds = seconds % 60;
+            return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`;
+        }
+        
+        function startCountdown() {
+            const countdownTimer = document.getElementById('countdown-timer');
+            const countdownElement = document.getElementById('countdown');
+            const envelopeContainer = document.getElementById('envelope-container');
+            const instruction = document.getElementById('instruction');
+            
+            const timer = setInterval(() => {
+                timeLeft--;
+                countdownTimer.textContent = formatTime(timeLeft);
+                
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    countdownActive = false;
+                    
+                    // Esconder contagem regressiva
+                    countdownElement.classList.add('hidden');
+                    
+                    // Habilitar envelope
+                    envelopeContainer.classList.remove('disabled');
+                    instruction.textContent = 'Clique no envelope para abrir 💕';
+                    
+                    // Adicionar efeito especial quando liberado
+                    envelopeContainer.style.animation = 'heartbeat 1s ease-in-out 3';
+                }
+            }, 1000);
+        }
+        
         function openEnvelope() {
+            if (countdownActive) {
+                return; // Não permite abrir durante a contagem
+            }
+            
             const envelope = document.getElementById('envelope');
             envelope.classList.add('opened');
             
@@ -364,6 +462,11 @@
         function closeModal() {
             document.getElementById('modal').style.display = 'none';
         }
+        
+        // Iniciar contagem regressiva quando a página carregar
+        window.addEventListener('load', () => {
+            setTimeout(startCountdown, 1000);
+        });
         
         // Criar corações flutuantes
         function createFloatingHeart() {
